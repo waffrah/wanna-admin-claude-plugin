@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "wanna-admin": {
+      "type": "http",
+      "url": "https://api-prod.wannasa.com/mcp/admin"
+    }
+  }
+}
