@@ -109,6 +109,9 @@ Procedure, in this order, every time:
 Notes the preview confirms; relay them:
 - `refund_approve` makes the payment REFUNDED and debits the provider's wallet the amount; the
   action itself sends no refund through the payment gateway. `refund_reject` moves no money.
+- `refund_approve` is refused with `NO_COMPLETED_PAYMENT` unless the payment is COMPLETED (a
+  payment already REFUNDED is never refunded twice). An order can have only one open refund
+  request: a second one is refused with `REFUND_ALREADY_PENDING`. Report either plainly.
 - `payment_refund_flag` only sets or clears the manual "refunded outside the platform" mark
   (`isRefunded`); it moves no money and changes no refund request or wallet.
 - `withdrawal_approve` moves no bank transfer (this system makes none); `withdrawal_process`
@@ -121,7 +124,7 @@ Notes the preview confirms; relay them:
   enabled, minimum and maximum amount, surcharge (BNPL only), display order, names, logo. Keys
   and secrets are never editable here.
 
-## Tools (54)
+## Tools (52)
 
 Each tool does one kind of thing: it reads, creates, updates, or (the request tools) previews.
 Nothing is deleted by a plain tool; every deletion is two-step. A tool with a single action
@@ -167,7 +170,7 @@ Analytics tools take optional `from` / `to` dates (`YYYY-MM-DD`); trend actions 
 `EXPORT_TOO_LARGE`, narrow the dates and ask again. There is no Excel export. CSV rows are full
 customer data: summarize, do not paste the file unless the admin asks.
 
-### Create (9; non-sensitive, still audited)
+### Create (8; non-sensitive, still audited)
 
 | Tool | Actions |
 |---|---|
@@ -179,9 +182,8 @@ customer data: summarize, do not paste the file unless the admin asks.
 | `admin_notifications_send` | `send_to_user` — one notification to one user (single action) |
 | `admin_chats_create` | `order_room`, `support_room` |
 | `admin_chats_send` | `send_message` — a text message in an admin chat room (single action) |
-| `admin_external_providers_create` | `create` — one external provider (single action) |
 
-### Update (11; non-sensitive, still audited)
+### Update (10; non-sensitive, still audited)
 
 | Tool | Actions |
 |---|---|
@@ -193,7 +195,6 @@ customer data: summarize, do not paste the file unless the admin asks.
 | `admin_content_update` | `slider_update`, `section_update`, `section_restore` |
 | `admin_support_update` | `set_status` (PENDING, IN_PROGRESS, RESOLVED, CLOSED), `restore` |
 | `admin_chats_mark_read` | `mark_read` (single action) |
-| `admin_external_providers_update` | `update` (single action) |
 | `admin_proxy_accounts_mark_read` | `mark_read` — clears a proxy chat room's unread badge; sends nothing (single action) |
 | `admin_admin_providers_update` | `update` — enable, disable or change the notes of one admin provider (single action) |
 
@@ -212,7 +213,7 @@ tools and `admin_confirm_action`.
 | `admin_request_delete` | `user_delete`, `user_bulk_delete`, `order_delete`, `order_bulk_delete`, `order_file_delete`, `offer_delete`, `offer_bulk_delete`, `automated_offer_delete`, `blocked_combo_delete`, `service_delete`, `car_make_delete`, `slider_delete`, `section_delete`, `support_delete`, `support_bulk_delete`, `review_delete`, `external_provider_delete`, `admin_provider_delete`, `whatsapp_conversation_delete` |
 | `admin_request_delete` | **staff (super admin):** `ai_connection_revoke` |
 | `admin_request_delete` | **money:** `wallet_transaction_delete`, `wallet_transaction_bulk_delete` |
-| `admin_request_update` | `user_block`, `user_unblock`, `user_bulk_block`, `user_bulk_unblock`, `order_bulk_status`, `offer_accept`, `offer_bulk_reject`, `settings_working_hours`, `automated_offer_update`, `automated_offer_settings`, `external_provider_import`, `admin_provider_create` (adds an existing, unblocked user to the admin providers; the preview checks the user), `whatsapp_mark_read` |
+| `admin_request_update` | `user_block`, `user_unblock`, `user_bulk_block`, `user_bulk_unblock`, `order_bulk_status`, `offer_accept`, `offer_bulk_reject`, `settings_working_hours`, `automated_offer_update`, `automated_offer_settings`, `external_provider_create`, `external_provider_update`, `external_provider_import`, `admin_provider_create` (adds an existing, unblocked user to the admin providers; the preview checks the user), `whatsapp_mark_read` |
 | `admin_request_update` | **super admin:** `staff_edit_profile`, `staff_restore`, `staff_role`, `staff_privileges`, `feature_toggle_update`, `whatsapp_provider_exclusion` |
 | `admin_request_update` | **money:** `refund_approve`, `refund_reject`, `payment_refund_flag`, `withdrawal_approve`, `withdrawal_process`, `withdrawal_reject`, `withdrawal_bulk_approve`, `withdrawal_bulk_reject`, `wallet_adjust`, `vat_update`, `payment_provider_update` |
 | `admin_request_broadcast` | `notification_broadcast` (audience `CLIENT`, `PROVIDER` or `ALL`; production only, else `TOPIC_BROADCAST_DISABLED`), `notification_bulk_send` (a list of user ids) |
@@ -279,9 +280,12 @@ disconnect and reconnect the connector and tick it. Never work around a missing 
   a combination (`block_combo`) and changing its reason are plain writes. Read the current
   settings first and show old and new values.
 - **External providers** (`admin_external_providers*`): contractors outside the app who receive
-  the WhatsApp broadcast of new orders while active. Add or edit one with the plain writes;
-  `external_provider_import` (CSV header `name,phone_code,phone`) and `external_provider_delete`
-  are two-step. Phones are personal data: show only what the admin asked for.
+  the WhatsApp broadcast of new orders while active. Every write is two-step: adding one
+  (`external_provider_create`), editing name, phone or active flag (`external_provider_update`),
+  `external_provider_import` (CSV header `name,phone_code,phone`) and `external_provider_delete`.
+  A new or changed phone, or the active flag, decides who receives the broadcast of every new
+  order: the preview states the effect (starts receiving, stops receiving, or moves to the new
+  phone); repeat it in the ask. Phones are personal data: show only what the admin asked for.
 - **Proxy accounts** (`admin_proxy_accounts*`): WANNA-operated provider accounts and their chat
   rooms with clients. Reading and `mark_read` are plain; replying as the proxy
   (`proxy_send_message`, `admin_request_send`) is two-step, and the client sees the proxy's name.

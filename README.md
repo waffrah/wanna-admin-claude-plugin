@@ -19,7 +19,7 @@
 
 - **خادم MCP:** `https://api-prod.wannasa.com/mcp/admin`
 - **مَن يستخدمها:** موظفو WANNA فقط (حسابات `MODERATOR` و `SUPER_ADMIN`).
-- **تكافؤ مع لوحة التحكم (٥٤ أداة، ٢١ منطقة):** كل ما تفعله لوحة التحكم متاح تقريبًا، عدا رفع الملفات
+- **تكافؤ مع لوحة التحكم (٥٢ أداة، ٢١ منطقة):** كل ما تفعله لوحة التحكم متاح تقريبًا، عدا رفع الملفات
   (multipart) وإنشاء حسابات الإدارة وبعض المسارات متعددة الخطوات، فهذه من لوحة التحكم فقط.
 - **الصلاحيات:** كل أداة تعمل بدور المشرف وصلاحياته الحالية، ضمن الأذونات التي تمنحها عند الربط —
   لا أكثر. انظر جدول الأذونات أدناه.
@@ -46,6 +46,11 @@
   متاحة لأي موظف.
 - **إضافة مقدّم خدمة إداري على خطوتين:** الإجراء `admin_provider_create` عبر `admin_request_update`؛
   تتحقق المعاينة أن المستخدم موجود وغير محظور.
+- **إضافة مقدّم خدمة خارجي أو تعديله على خطوتين:** الإجراءان `external_provider_create` و
+  `external_provider_update` عبر `admin_request_update`؛ تذكر المعاينة أثر ذلك على بث واتساب للطلبات
+  الجديدة (يبدأ الاستلام، أو يتوقف، أو ينتقل إلى الهاتف الجديد).
+- **الاسترداد:** يُرفض اعتماده بالرمز `NO_COMPLETED_PAYMENT` ما لم تكن الدفعة مكتملة، ويُرفض طلب
+  استرداد ثانٍ مفتوح لنفس الطلب بالرمز `REFUND_ALREADY_PENDING`.
 - **البث للجميع (`notification_broadcast`) للإنتاج فقط:** يُرفض بالرمز `TOPIC_BROADCAST_DISABLED` خارج
   الإنتاج؛ أما الإرسال الجماعي لمعرّفات مستخدمين (`notification_bulk_send`) فلا يتأثر.
 - **العمليات الجماعية** تنفّذ بالضبط المجموعة التي عُرضت في المعاينة، وتُرفض كاملة إن تغيّر شيء
@@ -164,7 +169,7 @@ WhatsApp, feature toggles, and staff management.
 
 - **MCP server:** `https://api-prod.wannasa.com/mcp/admin`
 - **Who:** WANNA staff only (`MODERATOR`, `SUPER_ADMIN` accounts).
-- **Dashboard parity (54 tools, 21 areas):** nearly everything the dashboard does is available,
+- **Dashboard parity (52 tools, 21 areas):** nearly everything the dashboard does is available,
   except multipart file uploads, admin account creation and a few multi-step flows, which stay
   dashboard-only.
 - **Permissions:** every tool runs with the signed-in admin's live role and privileges, within
@@ -194,6 +199,11 @@ WhatsApp, feature toggles, and staff management.
   Reading, marking a conversation read and deleting one stay open to any staff member.
 - **Adding an admin provider is two-step:** the action `admin_provider_create` via
   `admin_request_update`; the preview checks that the user exists and is not blocked.
+- **Adding or editing an external provider is two-step:** the actions `external_provider_create`
+  and `external_provider_update` via `admin_request_update`; the preview states the effect on the
+  WhatsApp new-order broadcast (starts receiving, stops receiving, or moves to the new phone).
+- **Refunds:** approval is refused with `NO_COMPLETED_PAYMENT` unless the payment is COMPLETED,
+  and a second open refund request for the same order is refused with `REFUND_ALREADY_PENDING`.
 - **Topic broadcasts are production only:** `notification_broadcast` (to `CLIENT`, `PROVIDER` or
   `ALL`) is refused with `TOPIC_BROADCAST_DISABLED` outside production; `notification_bulk_send`
   (a list of user ids) is not affected.

@@ -2,7 +2,7 @@
 
 **العربية:** إضافة Claude Code لمشرفي منصة WANNA فقط (`MODERATOR` و `SUPER_ADMIN`). تربط Claude بخادم
 MCP الإداري `https://api-prod.wannasa.com/mcp/admin` وتضيف مهارة `wanna-admin-ops`. تكافؤ مع لوحة
-التحكم (٥٤ أداة، ٢١ منطقة) عدا رفع الملفات وإنشاء حسابات الإدارة وبعض المسارات متعددة الخطوات. كل
+التحكم (٥٢ أداة، ٢١ منطقة) عدا رفع الملفات وإنشاء حسابات الإدارة وبعض المسارات متعددة الخطوات. كل
 أداة تعمل بدور المشرف وصلاحياته الحالية، وضمن الأذونات التي تمنحها لكل منطقة عند الربط
 (`admin.<المنطقة>:read|write` و`admin:sensitive`؛ المناطق: analytics وusers وorders وoffers
 وpayments وwallet وcatalog وcontent وnotifications وsupport وreviews وsettings وlogs وstaff
@@ -19,7 +19,7 @@ MCP الإداري `https://api-prod.wannasa.com/mcp/admin` وتضيف مهار�
 
 **English:** Claude Code plugin for WANNA admins only (`MODERATOR`, `SUPER_ADMIN`). It connects
 Claude to the admin MCP server `https://api-prod.wannasa.com/mcp/admin` and adds the
-`wanna-admin-ops` skill. Dashboard parity (54 tools, 21 areas), except file uploads, admin account
+`wanna-admin-ops` skill. Dashboard parity (52 tools, 21 areas), except file uploads, admin account
 creation and a few multi-step flows. Every tool is bounded by the admin's live role and
 privileges and by the permissions you grant per area at connect time (`admin.<area>:read|write`
 plus `admin:sensitive`; areas: analytics, users, orders, offers, payments, wallet, catalog,
