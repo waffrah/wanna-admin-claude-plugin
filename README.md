@@ -45,7 +45,7 @@
   التحكم التي لا تزال تتيح للمشرف (`MODERATOR`) الإرسال منها. القراءة وتعليم المحادثة كمقروءة وحذفها
   متاحة لأي موظف.
 - **إضافة مقدّم خدمة إداري على خطوتين:** الإجراء `admin_provider_create` عبر `admin_request_update`؛
-  تتحقق المعاينة أن المستخدم موجود وغير محظور. (أداة `admin_admin_providers_create` القديمة أُزيلت.)
+  تتحقق المعاينة أن المستخدم موجود وغير محظور.
 - **البث للجميع (`notification_broadcast`) للإنتاج فقط:** يُرفض بالرمز `TOPIC_BROADCAST_DISABLED` خارج
   الإنتاج؛ أما الإرسال الجماعي لمعرّفات مستخدمين (`notification_bulk_send`) فلا يتأثر.
 - **العمليات الجماعية** تنفّذ بالضبط المجموعة التي عُرضت في المعاينة، وتُرفض كاملة إن تغيّر شيء
@@ -193,8 +193,7 @@ WhatsApp, feature toggles, and staff management.
   list need `SUPER_ADMIN`. This is stricter than the dashboard, where a `MODERATOR` can still send.
   Reading, marking a conversation read and deleting one stay open to any staff member.
 - **Adding an admin provider is two-step:** the action `admin_provider_create` via
-  `admin_request_update`; the preview checks that the user exists and is not blocked. (The old
-  `admin_admin_providers_create` tool was removed.)
+  `admin_request_update`; the preview checks that the user exists and is not blocked.
 - **Topic broadcasts are production only:** `notification_broadcast` (to `CLIENT`, `PROVIDER` or
   `ALL`) is refused with `TOPIC_BROADCAST_DISABLED` outside production; `notification_bulk_send`
   (a list of user ids) is not affected.
