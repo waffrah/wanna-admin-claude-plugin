@@ -1,6 +1,6 @@
 {
   "name": "wanna-admin",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "WANNA admin plugin: connects Claude to the WANNA admin MCP server (bounded by each admin's live role and privileges and the permissions granted at connect time, two-step confirmation for sensitive actions, every call audited) and adds the wanna-admin-ops operations skill.",
   "author": {
     "name": "WANNA",

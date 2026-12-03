@@ -121,7 +121,7 @@ Notes the preview confirms; relay them:
   enabled, minimum and maximum amount, surcharge (BNPL only), display order, names, logo. Keys
   and secrets are never editable here.
 
-## Tools (55)
+## Tools (54)
 
 Each tool does one kind of thing: it reads, creates, updates, or (the request tools) previews.
 Nothing is deleted by a plain tool; every deletion is two-step. A tool with a single action
@@ -167,7 +167,7 @@ Analytics tools take optional `from` / `to` dates (`YYYY-MM-DD`); trend actions 
 `EXPORT_TOO_LARGE`, narrow the dates and ask again. There is no Excel export. CSV rows are full
 customer data: summarize, do not paste the file unless the admin asks.
 
-### Create (10; non-sensitive, still audited)
+### Create (9; non-sensitive, still audited)
 
 | Tool | Actions |
 |---|---|
@@ -180,7 +180,6 @@ customer data: summarize, do not paste the file unless the admin asks.
 | `admin_chats_create` | `order_room`, `support_room` |
 | `admin_chats_send` | `send_message` — a text message in an admin chat room (single action) |
 | `admin_external_providers_create` | `create` — one external provider (single action) |
-| `admin_admin_providers_create` | `create` — adds an existing, unblocked user to the admin providers (single action) |
 
 ### Update (11; non-sensitive, still audited)
 
@@ -213,11 +212,13 @@ tools and `admin_confirm_action`.
 | `admin_request_delete` | `user_delete`, `user_bulk_delete`, `order_delete`, `order_bulk_delete`, `order_file_delete`, `offer_delete`, `offer_bulk_delete`, `automated_offer_delete`, `blocked_combo_delete`, `service_delete`, `car_make_delete`, `slider_delete`, `section_delete`, `support_delete`, `support_bulk_delete`, `review_delete`, `external_provider_delete`, `admin_provider_delete`, `whatsapp_conversation_delete` |
 | `admin_request_delete` | **staff (super admin):** `ai_connection_revoke` |
 | `admin_request_delete` | **money:** `wallet_transaction_delete`, `wallet_transaction_bulk_delete` |
-| `admin_request_update` | `user_block`, `user_unblock`, `user_bulk_block`, `user_bulk_unblock`, `order_bulk_status`, `offer_accept`, `offer_bulk_reject`, `settings_working_hours`, `automated_offer_update`, `automated_offer_settings`, `external_provider_import`, `whatsapp_mark_read`, `whatsapp_provider_exclusion` |
-| `admin_request_update` | **super admin:** `staff_edit_profile`, `staff_restore`, `staff_role`, `staff_privileges`, `feature_toggle_update` |
+| `admin_request_update` | `user_block`, `user_unblock`, `user_bulk_block`, `user_bulk_unblock`, `order_bulk_status`, `offer_accept`, `offer_bulk_reject`, `settings_working_hours`, `automated_offer_update`, `automated_offer_settings`, `external_provider_import`, `admin_provider_create` (adds an existing, unblocked user to the admin providers; the preview checks the user), `whatsapp_mark_read` |
+| `admin_request_update` | **super admin:** `staff_edit_profile`, `staff_restore`, `staff_role`, `staff_privileges`, `feature_toggle_update`, `whatsapp_provider_exclusion` |
 | `admin_request_update` | **money:** `refund_approve`, `refund_reject`, `payment_refund_flag`, `withdrawal_approve`, `withdrawal_process`, `withdrawal_reject`, `withdrawal_bulk_approve`, `withdrawal_bulk_reject`, `wallet_adjust`, `vat_update`, `payment_provider_update` |
-| `admin_request_broadcast` | `notification_broadcast` (audience `CLIENT`, `PROVIDER` or `ALL`), `notification_bulk_send` (a list of user ids), `whatsapp_broadcast_order_bulk` (an order's new-order template to many provider phones) |
-| `admin_request_send` | `proxy_send_message`, `whatsapp_send_conversation`, `whatsapp_send_phone`, `whatsapp_send_user`, `whatsapp_offers_reminder`, `whatsapp_test_message`, `whatsapp_broadcast_order` |
+| `admin_request_broadcast` | `notification_broadcast` (audience `CLIENT`, `PROVIDER` or `ALL`; production only, else `TOPIC_BROADCAST_DISABLED`), `notification_bulk_send` (a list of user ids) |
+| `admin_request_broadcast` | **super admin:** `whatsapp_broadcast_order_bulk` (an order's new-order template to many provider phones) |
+| `admin_request_send` | `proxy_send_message` |
+| `admin_request_send` | **super admin:** `whatsapp_send_conversation`, `whatsapp_send_phone`, `whatsapp_send_user`, `whatsapp_offers_reminder`, `whatsapp_test_message`, `whatsapp_broadcast_order` |
 
 `admin_confirm_action(confirmationId)` runs whichever action was previewed, once.
 
@@ -285,13 +286,19 @@ disconnect and reconnect the connector and tick it. Never work around a missing 
   rooms with clients. Reading and `mark_read` are plain; replying as the proxy
   (`proxy_send_message`, `admin_request_send`) is two-step, and the client sees the proxy's name.
 - **Admin providers** (`admin_admin_providers*`): the operators who receive push alerts about the
-  proxy accounts. Add, enable or disable and edit notes with the plain writes; removal
-  (`admin_provider_delete`) is two-step.
+  proxy accounts. Enable or disable and edit notes with the plain write
+  (`admin_admin_providers_update`); adding one (`admin_provider_create`) and removal
+  (`admin_provider_delete`) are two-step. Adding one changes who receives the alerts: the
+  preview names the user (it must exist and not be blocked); say so in the ask.
 - **WhatsApp** (`admin_whatsapp`): the inbox, an order's conversations, Meta health events and
   the providers excluded from the new-order broadcast. Every write is two-step: marking read,
   deleting a conversation, the exclusion list, and every send (text to a conversation, phone or
   user; the offers-reminder and new-order templates; a test message; the bulk new-order
-  broadcast). A send is refused while the `WHATSAPP_ENABLED` feature toggle is off. A free-text
+  broadcast). Over Claude, every send and broadcast (`whatsapp_send_*`, `whatsapp_broadcast_order*`,
+  `whatsapp_offers_reminder`, `whatsapp_test_message`) and the exclusion list
+  (`whatsapp_provider_exclusion`) are **super admin only**, stricter than the dashboard; reading,
+  `whatsapp_mark_read` and `whatsapp_conversation_delete` are open to any staff. For a moderator
+  who asks to send, report the denial plainly and point to the dashboard. A send is refused while the `WHATSAPP_ENABLED` feature toggle is off. A free-text
   WhatsApp message to an existing conversation is within the 24-hour service window. Show the
   exact text and recipient (or recipient count) in the ask.
 - **Feature toggles** (`admin_feature_toggles`, super admin): `WHATSAPP_ENABLED`,
@@ -381,12 +388,16 @@ Draft the text (ar and en if the audience is mixed) → show it → confirm it c
 personal or bank data → `admin_request_broadcast` (`notification_broadcast` or
 `notification_bulk_send`) → show the preview (audience or count) → explicit yes →
 `admin_confirm_action`. The preview carries the warnings the server states; repeat them to the
-admin.
+admin. `notification_broadcast` (a topic push to `CLIENT`, `PROVIDER` or `ALL`) is refused with
+`TOPIC_BROADCAST_DISABLED` on any server but production: report it and, if the admin needs to
+reach specific people, offer `notification_bulk_send` with user ids.
 
 ### Staff, roles and privileges (super admin)
 `admin_staff` (`ai_connections`) and `admin_users` with `staff=true` to read. Changes
 (`staff_role`, `staff_privileges`, `staff_edit_profile`, `staff_restore`,
 `ai_connection_revoke`) are two-step. State the member, the old and the new value in the ask.
+Changing a role is super admin only, and nobody can change their own role
+(`CANNOT_CHANGE_OWN_ROLE`): another super admin must do it.
 Remind the admin that a privilege change takes effect within seconds on that person's calls.
 Creating an admin account is dashboard-only.
 

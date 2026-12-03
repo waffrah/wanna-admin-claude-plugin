@@ -19,7 +19,7 @@
 
 - **خادم MCP:** `https://api-prod.wannasa.com/mcp/admin`
 - **مَن يستخدمها:** موظفو WANNA فقط (حسابات `MODERATOR` و `SUPER_ADMIN`).
-- **تكافؤ مع لوحة التحكم (٥٥ أداة، ٢١ منطقة):** كل ما تفعله لوحة التحكم متاح تقريبًا، عدا رفع الملفات
+- **تكافؤ مع لوحة التحكم (٥٤ أداة، ٢١ منطقة):** كل ما تفعله لوحة التحكم متاح تقريبًا، عدا رفع الملفات
   (multipart) وإنشاء حسابات الإدارة وبعض المسارات متعددة الخطوات، فهذه من لوحة التحكم فقط.
 - **الصلاحيات:** كل أداة تعمل بدور المشرف وصلاحياته الحالية، ضمن الأذونات التي تمنحها عند الربط —
   لا أكثر. انظر جدول الأذونات أدناه.
@@ -38,7 +38,16 @@
   لوحة التحكم قبل أي محاولة جديدة، فقد يكون الطلب وصل إلى بوابة الدفع.
 - **إرسال الرسائل على خطوتين:** رسائل واتساب (نص، قوالب، بث لطلب) ورسائل حساب الوكيل والإشعارات
   الجماعية تُعرض بنصّها ومستلمها قبل الإرسال، ولا يمكن سحبها بعد إرسالها. مفاتيح الميزات وتغييرات
-  الموظفين للمشرف العام (`SUPER_ADMIN`) فقط.
+  الموظفين للمشرف العام (`SUPER_ADMIN`) فقط، ولا يمكن لأي موظف تغيير دوره بنفسه
+  (`CANNOT_CHANGE_OWN_ROLE`).
+- **واتساب عبر Claude للمشرف العام فقط عند الإرسال:** كل إرسال أو بث واتساب (نص، قوالب، تذكير
+  العروض، رسالة الاختبار، بث الطلبات) وقائمة استثناء المزوّدين تتطلب `SUPER_ADMIN`، وهذا أشد من لوحة
+  التحكم التي لا تزال تتيح للمشرف (`MODERATOR`) الإرسال منها. القراءة وتعليم المحادثة كمقروءة وحذفها
+  متاحة لأي موظف.
+- **إضافة مقدّم خدمة إداري على خطوتين:** الإجراء `admin_provider_create` عبر `admin_request_update`؛
+  تتحقق المعاينة أن المستخدم موجود وغير محظور. (أداة `admin_admin_providers_create` القديمة أُزيلت.)
+- **البث للجميع (`notification_broadcast`) للإنتاج فقط:** يُرفض بالرمز `TOPIC_BROADCAST_DISABLED` خارج
+  الإنتاج؛ أما الإرسال الجماعي لمعرّفات مستخدمين (`notification_bulk_send`) فلا يتأثر.
 - **العمليات الجماعية** تنفّذ بالضبط المجموعة التي عُرضت في المعاينة، وتُرفض كاملة إن تغيّر شيء
   بعدها (`CONFIRMATION_STATE_CHANGED`).
 - **بيانات العملاء كاملة:** قد تتضمن الردود الهاتف والبريد والهوية الوطنية والبيانات البنكية
@@ -73,7 +82,7 @@
 | external_providers | `admin.external_providers:read` · `:write` | مقدّمو الخدمة الخارجيون واستيرادهم |
 | proxy_accounts | `admin.proxy_accounts:read` · `:write` | حسابات الوكيل ومحادثاتها |
 | admin_providers | `admin.admin_providers:read` · `:write` | مقدّمو الخدمة الإداريون |
-| whatsapp | `admin.whatsapp:read` · `:write` | صندوق واتساب والإرسال |
+| whatsapp | `admin.whatsapp:read` · `:write` | صندوق واتساب والإرسال (الإرسال للمشرف العام `SUPER_ADMIN` فقط) |
 | feature_toggles | `admin.feature_toggles:read` · `:write` | مفاتيح الميزات (`SUPER_ADMIN` فقط) |
 | payment_providers | `admin.payment_providers:read` · `:write` | إعدادات مزوّدي الدفع (الكتابة مالية) |
 | الإجراءات الحساسة | `admin:sensitive` | أي إجراء على خطوتين (حذف، حظر، بث، إرسال، مال، موظفون) |
@@ -155,7 +164,7 @@ WhatsApp, feature toggles, and staff management.
 
 - **MCP server:** `https://api-prod.wannasa.com/mcp/admin`
 - **Who:** WANNA staff only (`MODERATOR`, `SUPER_ADMIN` accounts).
-- **Dashboard parity (55 tools, 21 areas):** nearly everything the dashboard does is available,
+- **Dashboard parity (54 tools, 21 areas):** nearly everything the dashboard does is available,
   except multipart file uploads, admin account creation and a few multi-step flows, which stay
   dashboard-only.
 - **Permissions:** every tool runs with the signed-in admin's live role and privileges, within
@@ -177,7 +186,18 @@ WhatsApp, feature toggles, and staff management.
   dashboard before trying again: the request may already have reached the payment gateway.
 - **Messages are two-step too:** WhatsApp texts and templates, proxy-account chat messages and
   bulk notifications show the exact text and recipient before sending, and cannot be recalled
-  once sent. Feature toggles and staff changes are `SUPER_ADMIN` only.
+  once sent. Feature toggles and staff changes are `SUPER_ADMIN` only, and nobody can change
+  their own role (`CANNOT_CHANGE_OWN_ROLE`).
+- **WhatsApp sends are `SUPER_ADMIN` only through Claude:** every WhatsApp send or broadcast
+  (text, templates, offers reminder, test message, order broadcasts) and the provider exclusion
+  list need `SUPER_ADMIN`. This is stricter than the dashboard, where a `MODERATOR` can still send.
+  Reading, marking a conversation read and deleting one stay open to any staff member.
+- **Adding an admin provider is two-step:** the action `admin_provider_create` via
+  `admin_request_update`; the preview checks that the user exists and is not blocked. (The old
+  `admin_admin_providers_create` tool was removed.)
+- **Topic broadcasts are production only:** `notification_broadcast` (to `CLIENT`, `PROVIDER` or
+  `ALL`) is refused with `TOPIC_BROADCAST_DISABLED` outside production; `notification_bulk_send`
+  (a list of user ids) is not affected.
 - **Bulk confirmations** run exactly the previewed set and are refused entirely if anything
   changed since (`CONFIRMATION_STATE_CHANGED`).
 - **Full customer data is visible:** responses can include phone, email, national ID and bank
@@ -214,7 +234,7 @@ live role and privileges. If a tool answers `missing scope X`, reconnect (`/mcp`
 | external_providers | `admin.external_providers:read` · `:write` | external providers and their import |
 | proxy_accounts | `admin.proxy_accounts:read` · `:write` | proxy accounts and their chats |
 | admin_providers | `admin.admin_providers:read` · `:write` | admin providers |
-| whatsapp | `admin.whatsapp:read` · `:write` | the WhatsApp inbox and sends |
+| whatsapp | `admin.whatsapp:read` · `:write` | the WhatsApp inbox and sends (sends are `SUPER_ADMIN` only) |
 | feature_toggles | `admin.feature_toggles:read` · `:write` | feature toggles (`SUPER_ADMIN` only) |
 | payment_providers | `admin.payment_providers:read` · `:write` | payment provider settings (writes are money) |
 | sensitive actions | `admin:sensitive` | any two-step action (delete, block, broadcast, send, money, staff) |
@@ -319,7 +339,7 @@ wanna-admin-claude-plugin/
 - **Sends:** the tool arguments Claude chooses (ids, filters, amounts for a money action you confirmed, the text of a reply, notification or WhatsApp message you asked it to send).
 - **Receives:** dashboard data limited to your own privileges and granted permissions. **Full customer data may be returned**: phone, email, national ID and bank details, as the dashboard shows them (never passwords, tokens or one-time codes). Exports return CSV text up to 256 KB. Treat everything returned as sensitive.
 - **Can change money, only in two steps:** refunds, withdrawals, wallet adjustments, ledger deletions, VAT and payment provider settings, each after a preview and your explicit yes.
-- **Can send messages, only in two steps:** WhatsApp messages, proxy-account chat messages and bulk notifications, each after a preview of the exact text and recipient.
+- **Can send messages, only in two steps:** WhatsApp messages (`SUPER_ADMIN` only), proxy-account chat messages and bulk notifications, each after a preview of the exact text and recipient.
 - **Stores:** nothing in the plugin. Claude Code keeps the OAuth token (15-minute access) in your system credential store. The server logs every call in the dashboard's AI activity page (180 days). A super admin can revoke any admin's access.
 
 - **من يستخدمها:** موظفو WANNA فقط (مشرف / مشرف عام). يمكن لأي شخص تثبيتها، لكن تسجيل الدخول مرفوض لغير الموظفين.
@@ -328,7 +348,7 @@ wanna-admin-claude-plugin/
 - **ما يُرسَل:** مدخلات الأدوات التي يختارها Claude (أرقام، فلاتر، مبالغ إجراء مالي أكّدته، نص رد أو إشعار أو رسالة واتساب طلبت إرسالها).
 - **ما يُستقبَل:** بيانات لوحة التحكم ضمن صلاحياتك والأذونات الممنوحة. **قد تُعاد بيانات العملاء كاملة**: الهاتف والبريد والهوية الوطنية والبيانات البنكية كما تعرضها لوحة التحكم (دون كلمات المرور أو الرموز). التصدير يعيد نص CSV حتى ٢٥٦ كيلوبايت. تعامل مع كل ما يُعاد كبيانات حساسة.
 - **قد تغيّر المال، بخطوتين فقط:** الاسترداد والسحب وتعديل المحفظة وحذف قيودها والضريبة وإعدادات مزوّدي الدفع، كلٌّ بعد معاينة وموافقتك الصريحة.
-- **قد ترسل رسائل، بخطوتين فقط:** رسائل واتساب ورسائل حساب الوكيل والإشعارات الجماعية، كلٌّ بعد معاينة النص والمستلم بدقة.
+- **قد ترسل رسائل، بخطوتين فقط:** رسائل واتساب (للمشرف العام فقط) ورسائل حساب الوكيل والإشعارات الجماعية، كلٌّ بعد معاينة النص والمستلم بدقة.
 - **ما يُحفَظ:** لا شيء داخل الإضافة. كل عملية تُسجَّل في صفحة نشاط الذكاء الاصطناعي في لوحة التحكم لمدة 180 يومًا، ويمكن للمشرف العام إلغاء وصول أي مشرف.
 
 ## License
