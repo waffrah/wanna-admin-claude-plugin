@@ -107,8 +107,11 @@ Procedure, in this order, every time:
 | `admin_request_delete` | wallet | `wallet_transaction_delete`, `wallet_transaction_bulk_delete` |
 
 Notes the preview confirms; relay them:
-- `refund_approve` makes the payment REFUNDED and debits the provider's wallet the amount; the
-  action itself sends no refund through the payment gateway. `refund_reject` moves no money.
+- `refund_approve` makes the payment REFUNDED and debits the provider's wallet only what that
+  payment credited them (net of VAT and any BNPL fee; a partial refund debits the same share), never
+  more than is left of that credit. The preview shows the customer amount, what the provider was
+  credited and the provider debit. The action itself sends no refund through the payment gateway.
+  `refund_reject` moves no money.
 - `refund_approve` is refused with `NO_COMPLETED_PAYMENT` unless the payment is COMPLETED (a
   payment already REFUNDED is never refunded twice). An order can have only one open refund
   request: a second one is refused with `REFUND_ALREADY_PENDING`. Report either plainly.
