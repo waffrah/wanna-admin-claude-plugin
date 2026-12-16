@@ -143,7 +143,7 @@ tool's input schema: read it.
 | `admin_analytics_payments` | `payment_summary`, `payment_trends`, `payment_status_distribution`, `payment_method_distribution`, `refund_summary` |
 | `admin_analytics_support` | `support_summary`, `support_trends`, `support_status_distribution`, `support_type_distribution` |
 | `admin_analytics_wallet` | `wallet_summary`, `wallet_trends`, `wallet_type_distribution`, `withdrawal_status` |
-| `admin_users` | `search` (`userType` CLIENT or PROVIDER), `detail`, `export` (CSV); staff accounts only with `staff=true` and the `admin.staff:read` permission |
+| `admin_users` | `search` (`userType` CLIENT or PROVIDER), `detail`, `export` (CSV); staff accounts only with `staff=true` and the `admin.staff:read` permission; `approvalStatus` filter (`PENDING`, `APPROVED`, `REJECTED`, `CHANGES_REQUESTED`) only together with `userType=PROVIDER`, not with `staff=true`, and needs the `READ_PROVIDERS` privilege (SUPER_ADMIN passes); the queue lists `ROLE_USER` providers only |
 | `admin_payments` | `list`, `detail`, `by_order`, `user_payments`, `provider_payments`, `refunds`, `user_refunds` |
 | `admin_payment_providers` | single action: the payment methods' runtime settings (no key or secret is returned) |
 | `admin_wallet` | `balance`, `transactions`, `user_transactions`, `pending_withdrawals`, `user_withdrawals`, `export` (CSV) |
@@ -190,7 +190,7 @@ customer data: summarize, do not paste the file unless the admin asks.
 
 | Tool | Actions |
 |---|---|
-| `admin_users_update` | `edit_profile`, `restore` — a staff target is refused (`STAFF_TARGET`): use the staff two-step actions |
+| `admin_users_update` | `edit_profile`, `restore` — a staff target is refused (`STAFF_TARGET`): use the staff two-step actions. Provider registration review (needs `WRITE_PROVIDERS`; a non-provider target is refused with `NOT_A_PROVIDER`): `approve_provider` (`userId`), `reject_provider` (`userId`, `reason` 1..500), `request_changes` (`userId`, `message` 1..500). `approve_provider` on an already approved user answers `ALREADY_APPROVED`; `reject_provider` on a rejected user answers `ALREADY_REJECTED`; `request_changes` needs an APPROVED provider (`PROVIDER_NOT_APPROVED` otherwise) |
 | `admin_orders_update` | `change_status`, `cancel`, `reject` (super admin), `assign_provider`, `update`, `restore`, `report_status` — refused on an order with money (`ORDER_HAS_PAYMENT`) except `restore` and `report_status` |
 | `admin_offers_update` | `reject` (one PENDING offer), `edit` (amount of a PENDING offer the admin submitted) — refused on a paid or paying order |
 | `admin_automated_offers_update` | `combo_reason`, `reset_counters` (in-memory stats baseline only) |
