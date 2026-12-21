@@ -6,14 +6,14 @@
   },
   "metadata": {
     "description": "Marketplace for WANNA admin tooling (MODERATOR / SUPER_ADMIN staff only).",
-    "version": "0.2.1"
+    "version": "0.2.2"
   },
   "plugins": [
     {
       "name": "wanna-admin",
       "source": "./plugins/wanna-admin",
       "description": "Admin MCP server (https://api-prod.wannasa.com/mcp/admin) plus the wanna-admin-ops operations skill for WANNA staff.",
-      "version": "0.2.1",
+      "version": "0.2.2",
       "author": {
         "name": "WANNA"
       },

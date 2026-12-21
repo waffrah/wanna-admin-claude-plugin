@@ -1,6 +1,6 @@
 ---
 name: wanna-admin-ops
-description: Operations playbook for WANNA platform admins (MODERATOR / SUPER_ADMIN) using the wanna-admin MCP server. Use when an admin asks for KPIs or a daily briefing, stuck or delayed orders, offers, the support queue, chats, reviews, catalog or content, notifications, settings, logs, payments, refunds, withdrawals, wallets, VAT, payment providers, the automated-offer engine, external providers, proxy accounts, admin providers, WhatsApp, feature toggles, or staff and permissions. Covers the dashboard except file uploads and admin account creation. Every sensitive and every money action is two-step: preview, explicit yes, confirm.
+description: Operations playbook for WANNA platform admins (MODERATOR / SUPER_ADMIN) using the wanna-admin MCP server. Use when an admin asks for KPIs or a daily briefing, provider approvals (pending registrations), stuck or delayed orders, offers, the support queue, chats, reviews, catalog or content, notifications, settings, logs, payments, refunds, withdrawals, wallets, VAT, payment providers, the automated-offer engine, external providers, proxy accounts, admin providers, WhatsApp, feature toggles, or staff and permissions. Covers the dashboard except file uploads and admin account creation. Every sensitive and every money action is two-step: preview, explicit yes, confirm.
 ---
 
 # WANNA — admin operations
@@ -190,7 +190,7 @@ customer data: summarize, do not paste the file unless the admin asks.
 
 | Tool | Actions |
 |---|---|
-| `admin_users_update` | `edit_profile`, `restore` — a staff target is refused (`STAFF_TARGET`): use the staff two-step actions. Provider registration review (needs `WRITE_PROVIDERS`; a non-provider target is refused with `NOT_A_PROVIDER`): `approve_provider` (`userId`), `reject_provider` (`userId`, `reason` 1..500), `request_changes` (`userId`, `message` 1..500). `approve_provider` on an already approved user answers `ALREADY_APPROVED`; `reject_provider` on a rejected user answers `ALREADY_REJECTED`; `request_changes` needs an APPROVED provider (`PROVIDER_NOT_APPROVED` otherwise) |
+| `admin_users_update` | `edit_profile`, `restore` — a staff target is refused (`STAFF_TARGET`): use the staff two-step actions. Provider registration review (needs `WRITE_PROVIDERS`; a non-provider target is refused with `NOT_A_PROVIDER`): `approve_provider` (`userId`), `reject_provider` (`userId`, `reason` 1..500), `request_changes` (`userId`, `message` 1..500). `approve_provider` on an already approved user answers `ALREADY_APPROVED`; `reject_provider` on a rejected user answers `ALREADY_REJECTED`; `request_changes` needs an APPROVED provider (`PROVIDER_NOT_APPROVED` otherwise). On an APPROVED provider, `reject_provider` and `request_changes` cut access at once: see "Approve or reject a pending provider" |
 | `admin_orders_update` | `change_status`, `cancel`, `reject` (super admin), `assign_provider`, `update`, `restore`, `report_status` — refused on an order with money (`ORDER_HAS_PAYMENT`) except `restore` and `report_status` |
 | `admin_offers_update` | `reject` (one PENDING offer), `edit` (amount of a PENDING offer the admin submitted) — refused on a paid or paying order |
 | `admin_automated_offers_update` | `combo_reason`, `reset_counters` (in-memory stats baseline only) |
@@ -216,7 +216,7 @@ tools and `admin_confirm_action`.
 | `admin_request_delete` | `user_delete`, `user_bulk_delete`, `order_delete`, `order_bulk_delete`, `order_file_delete`, `offer_delete`, `offer_bulk_delete`, `automated_offer_delete`, `blocked_combo_delete`, `service_delete`, `car_make_delete`, `slider_delete`, `section_delete`, `support_delete`, `support_bulk_delete`, `review_delete`, `external_provider_delete`, `admin_provider_delete`, `whatsapp_conversation_delete` |
 | `admin_request_delete` | **staff (super admin):** `ai_connection_revoke` |
 | `admin_request_delete` | **money:** `wallet_transaction_delete`, `wallet_transaction_bulk_delete` |
-| `admin_request_update` | `user_block`, `user_unblock`, `user_bulk_block`, `user_bulk_unblock`, `order_bulk_status`, `offer_accept`, `offer_bulk_reject`, `settings_working_hours`, `automated_offer_update`, `automated_offer_settings`, `external_provider_create`, `external_provider_update`, `external_provider_import`, `admin_provider_create` (adds an existing, unblocked user to the admin providers; the preview checks the user), `whatsapp_mark_read` |
+| `admin_request_update` | `user_block`, `user_unblock`, `user_bulk_block`, `user_bulk_unblock`, `order_bulk_status`, `offer_accept`, `offer_bulk_reject`, `settings_working_hours`, `automated_offer_update`, `automated_offer_settings`, `external_provider_create`, `external_provider_update`, `external_provider_import`, `admin_provider_create` (adds an existing, unblocked user to the admin providers; a provider must also be approved, `PROVIDER_NOT_APPROVED` otherwise; the preview checks the user), `whatsapp_mark_read` |
 | `admin_request_update` | **super admin:** `staff_edit_profile`, `staff_restore`, `staff_role`, `staff_privileges`, `feature_toggle_update`, `whatsapp_provider_exclusion` |
 | `admin_request_update` | **money:** `refund_approve`, `refund_reject`, `payment_refund_flag`, `withdrawal_approve`, `withdrawal_process`, `withdrawal_reject`, `withdrawal_bulk_approve`, `withdrawal_bulk_reject`, `wallet_adjust`, `vat_update`, `payment_provider_update` |
 | `admin_request_broadcast` | `notification_broadcast` (audience `CLIENT`, `PROVIDER` or `ALL`; production only, else `TOPIC_BROADCAST_DISABLED`), `notification_bulk_send` (a list of user ids) |
@@ -296,7 +296,8 @@ disconnect and reconnect the connector and tick it. Never work around a missing 
   proxy accounts. Enable or disable and edit notes with the plain write
   (`admin_admin_providers_update`); adding one (`admin_provider_create`) and removal
   (`admin_provider_delete`) are two-step. Adding one changes who receives the alerts: the
-  preview names the user (it must exist and not be blocked); say so in the ask.
+  preview names the user (it must exist, not be blocked and, if a provider, be approved); say so
+  in the ask.
 - **WhatsApp** (`admin_whatsapp`): the inbox, an order's conversations, Meta health events and
   the providers excluded from the new-order broadcast. Every write is two-step: marking read,
   deleting a conversation, the exclusion list, and every send (text to a conversation, phone or
@@ -325,22 +326,36 @@ Read-only: take no action during the briefing. Give one compact report and end w
 1. **KPIs:** `admin_analytics_orders` (`overview_kpis`, `order_summary`) and
    `admin_analytics_users` (`user_summary`). New and completed orders, revenue, active clients and
    providers, today vs. yesterday and last 7 days. Flag sharp drops or spikes.
-2. **Stuck orders:** `admin_orders` (`list`, `detail`) and `admin_offers` (`by_order`). Orders
+2. **Pending providers:** `admin_users` (`search` with `userType` PROVIDER and `approvalStatus`
+   PENDING). Providers waiting for approval, oldest first, with name and sign-up date. Do not
+   list phone, email or license number.
+3. **Stuck orders:** `admin_orders` (`list`, `detail`) and `admin_offers` (`by_order`). Orders
    with no offer for too long, accepted but not progressing, or open too long. Show order id,
    status, paid or not, age, client, provider. Include open `order_reports`.
-3. **Support queue:** `admin_support` (`list` with `status` PENDING). Open tickets by age and
+4. **Support queue:** `admin_support` (`list` with `status` PENDING). Open tickets by age and
    type, oldest unanswered first.
-4. **Money (read only in the briefing):** `admin_payments` and `admin_wallet`. Pending refunds
+5. **Money (read only in the briefing):** `admin_payments` and `admin_wallet`. Pending refunds
    (`refunds` with `refundStatus` PENDING), pending withdrawals, failed payments, unusual wallet
    movements, with currency (SAR). List items that need a decision under "needs your decision";
    start no money action unless the admin asks.
-5. **Health (optional):** `admin_whatsapp` (`health_events`, `unread_count`) when the admin
+6. **Health (optional):** `admin_whatsapp` (`health_events`, `unread_count`) when the admin
    has the permission.
 
 Skip any section whose tool is denied, and say which one and why in one line (for
 `missing scope X`, say to reconnect and grant `X`).
 
 ## Common workflows
+
+### Approve or reject a pending provider
+1. `admin_users`: provider detail (license / commercial-registration number, services, car makes,
+   sign-up date). The license file is optional: a missing file is not a defect.
+2. Summarize and ask: approve, or reject with the reason. The provider reads the reason, so write
+   it in their language.
+3. On the admin's go-ahead, `admin_users_update` with `approve_provider` or `reject_provider`
+   (one step). The platform notifies the provider; send nothing extra unless asked.
+4. `reject_provider` or `request_changes` on an **APPROVED** provider cuts access to orders,
+   client chats and the wallet at once, until approved again. Check the provider's open orders
+   first, say this in the ask, and wait for an explicit yes.
 
 ### Unstick an order
 1. `admin_orders` (`detail`), `admin_offers` (`by_order`), and `admin_chats` (`order_rooms`,

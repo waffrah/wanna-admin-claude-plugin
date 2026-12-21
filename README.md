@@ -45,7 +45,7 @@
   التحكم التي لا تزال تتيح للمشرف (`MODERATOR`) الإرسال منها. القراءة وتعليم المحادثة كمقروءة وحذفها
   متاحة لأي موظف.
 - **إضافة مقدّم خدمة إداري على خطوتين:** الإجراء `admin_provider_create` عبر `admin_request_update`؛
-  تتحقق المعاينة أن المستخدم موجود وغير محظور.
+  تتحقق المعاينة أن المستخدم موجود وغير محظور، وأن مقدم الخدمة معتمد.
 - **إضافة مقدّم خدمة خارجي أو تعديله على خطوتين:** الإجراءان `external_provider_create` و
   `external_provider_update` عبر `admin_request_update`؛ تذكر المعاينة أثر ذلك على بث واتساب للطلبات
   الجديدة (يبدأ الاستلام، أو يتوقف، أو ينتقل إلى الهاتف الجديد).
@@ -198,7 +198,7 @@ WhatsApp, feature toggles, and staff management.
   list need `SUPER_ADMIN`. This is stricter than the dashboard, where a `MODERATOR` can still send.
   Reading, marking a conversation read and deleting one stay open to any staff member.
 - **Adding an admin provider is two-step:** the action `admin_provider_create` via
-  `admin_request_update`; the preview checks that the user exists and is not blocked.
+  `admin_request_update`; the preview checks that the user exists, is not blocked and, if a provider, is approved.
 - **Adding or editing an external provider is two-step:** the actions `external_provider_create`
   and `external_provider_update` via `admin_request_update`; the preview states the effect on the
   WhatsApp new-order broadcast (starts receiving, stops receiving, or moves to the new phone).
